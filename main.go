@@ -11,16 +11,17 @@ const (
 )
 
 type Request struct {
-	Raw          string
-	Method       string
-	URI          string
-	ProtoVersion string
-	Headers      []string
+	Raw     string
+	Method  string
+	URI     string
+	Headers []string
 }
 
 func parseRequest(raw string) (Request, error) {
 	var r Request
 	r.Raw = raw
+
+	// method
 	if strings.Contains(raw, "GET") {
 		r.Method = "GET"
 	}
@@ -28,6 +29,7 @@ func parseRequest(raw string) (Request, error) {
 		r.Method = "POST"
 	}
 
+	// uri
 	slice := raw[strings.Index(raw, "/")+1:]
 	for _, char := range slice {
 		if char == ' ' {
@@ -48,6 +50,7 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
+	defer ln.Close()
 
 	for {
 		connection, err := ln.Accept()

@@ -14,7 +14,7 @@ type Request struct {
 	Raw     string
 	Method  string
 	URI     string
-	Headers []string
+	Headers string
 }
 
 func parseRequest(raw string) (Request, error) {
@@ -30,17 +30,23 @@ func parseRequest(raw string) (Request, error) {
 	}
 
 	// uri
-	slice := raw[strings.Index(raw, "/")+1:]
-	for _, char := range slice {
-		if char == ' ' {
-			break
+	if strings.Contains(raw, "/") {
+		slice := raw[strings.Index(raw, "/")+1:]
+		for _, char := range slice {
+			if char == ' ' {
+				break
+			}
+			r.URI += string(char)
 		}
-		r.URI += string(char)
 	}
 	// if empty then make it '/'
 	if len(r.URI) == 0 {
 		r.URI = "/"
 	}
+
+	// headers
+	headers := raw[strings.Index(raw, "\n")+1:]
+	r.Headers = headers
 
 	return r, nil
 }
@@ -63,9 +69,12 @@ func main() {
 		r, err := parseRequest(string(data))
 
 		fmt.Printf("Read %d bytes\n", num)
-		fmt.Printf("Raw %s\n", r.Raw)
-		fmt.Printf("Method: %s\n\r", r.Method)
-		fmt.Printf("URI: %s\n\r", r.URI)
+		fmt.Println("-------")
+		fmt.Println(r.Raw)
+		fmt.Println("-------")
+		fmt.Printf("Method: %s\n", r.Method)
+		fmt.Printf("URI: %s\n", r.URI)
+		fmt.Printf("Headers:\n%s\n", r.Headers)
 
 		connection.Close()
 	}

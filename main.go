@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"net"
+	"strconv"
 	"strings"
 )
 
@@ -14,7 +15,7 @@ type Request struct {
 	Raw     string
 	Method  string
 	URI     string
-	Headers string
+	Headers []string
 }
 
 func parseRequest(raw string) (Request, error) {
@@ -46,7 +47,7 @@ func parseRequest(raw string) (Request, error) {
 
 	// headers
 	headers := raw[strings.Index(raw, "\n")+1:]
-	r.Headers = headers
+	r.Headers = strings.Split(headers, "\r\n")
 
 	return r, nil
 }
@@ -74,7 +75,14 @@ func main() {
 		fmt.Println("-------")
 		fmt.Printf("Method: %s\n", r.Method)
 		fmt.Printf("URI: %s\n", r.URI)
-		fmt.Printf("Headers:\n%s\n", r.Headers)
+		fmt.Println("Headers:")
+		for _, header := range r.Headers {
+			fmt.Printf("%s\n", header)
+		}
+
+		resp_body := "Hello HTTP"
+		response := "HTTP/1.1 200 OK\r\nContent-type: text/plain; charset=utf-8\r\nContent-length: " + strconv.Itoa(len(resp_body)) + "\r\n\r\n" + resp_body
+		connection.Write([]byte(response))
 
 		connection.Close()
 	}

@@ -1,8 +1,10 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"net"
+	"os"
 	"strconv"
 	"strings"
 )
@@ -52,6 +54,27 @@ func parseRequest(raw string) (Request, error) {
 	return r, nil
 }
 
+func send_file_n_close(connection net.Conn, path string) {
+	if len(path) <= 1 {
+		connection.Close()
+	}
+
+	data, err := os.ReadFile(path[0:])
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			temp := "<h1>404 - Not Found</h1>"
+			response_line := []byte("HTTP/1.1 404 Not Found\r\nContent-type: text/html\r\nContent-length: " + strconv.Itoa(len(temp)) + "\r\n\r\n")
+			response := append(response_line, temp...)
+			connection.Write(response)
+		}
+	}
+
+	response_line := []byte("HTTP/1.1 200 OK\r\nContent-type: application/octet-stream\r\nContent-length: " + strconv.Itoa(len(data)) + "\r\n\r\n")
+	response := append(response_line, data...)
+	connection.Write(response)
+	connection.Close()
+}
+
 func main() {
 	ln, err := net.Listen("tcp", serverAddr)
 	if err != nil {
@@ -80,9 +103,9 @@ func main() {
 			fmt.Printf("%s\n", header)
 		}
 
-		resp_body := "Hello HTTP"
-		response := "HTTP/1.1 200 OK\r\nContent-type: text/plain; charset=utf-8\r\nContent-length: " + strconv.Itoa(len(resp_body)) + "\r\n\r\n" + resp_body
-		connection.Write([]byte(response))
+		if r.URI != "/" {
+			send_file_n_close(connection, r.URI)
+		}
 
 		connection.Close()
 	}

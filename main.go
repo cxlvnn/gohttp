@@ -5,11 +5,10 @@ import (
 	"fmt"
 	"net"
 	"os"
-	"strconv"
 	"strings"
 )
 
-var CRLF = "\r\n\r\n"
+var CRLF = "\r\n"
 
 const (
 	serverAddr string = "localhost:9090"
@@ -31,7 +30,13 @@ type Response struct {
 }
 
 func send_response(connection net.Conn, resp Response) {
-	headers := "HTTP/1.1 " + strconv.Itoa(resp.Status) + " " + resp.Message + "\r\nContent-type: " + resp.Type + "\r\nContent-length: " + strconv.Itoa(resp.Length) + CRLF
+	headers := fmt.Sprintf(
+		"HTTP/1.1 %d %s%sContent-type: %s%sContent-length: %d%s%s",
+		resp.Status, resp.Message, CRLF,
+		resp.Type, CRLF,
+		resp.Length, CRLF,
+		CRLF,
+	)
 
 	response := append([]byte(headers), resp.Body...)
 

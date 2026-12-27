@@ -31,7 +31,7 @@ type Response struct {
 }
 
 func send_response(connection net.Conn, resp Response) {
-	headers := "HTTP/1.1 " + strconv.Itoa(resp.Status) + " " + resp.Message + "\r\nContent-type: " + resp.Type + "\r\nContent-length: " + strconv.Itoa(resp.Length) + "\r\n\r\n"
+	headers := "HTTP/1.1 " + strconv.Itoa(resp.Status) + " " + resp.Message + "\r\nContent-type: " + resp.Type + "\r\nContent-length: " + strconv.Itoa(resp.Length) + CRLF
 
 	response := append([]byte(headers), resp.Body...)
 
@@ -138,6 +138,8 @@ func main() {
 		if r.URI != "/" {
 			send_file_n_close(connection, r.URI)
 		}
+
+		send_text(connection, 200, "OK", []byte("<h1>Hello world</h1>"))
 
 		connection.Close()
 	}

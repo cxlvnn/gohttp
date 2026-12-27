@@ -9,6 +9,8 @@ import (
 	"strings"
 )
 
+var CRLF = "\r\n\r\n"
+
 const (
 	serverAddr string = "localhost:9090"
 )
@@ -18,6 +20,34 @@ type Request struct {
 	Method  string
 	URI     string
 	Headers []string
+}
+
+type Response struct {
+	Status  int
+	Message string
+	Type    string
+	Body    []byte
+	Length  int
+}
+
+func send_response(connection net.Conn, resp Response) {
+	headers := "HTTP/1.1 " + strconv.Itoa(resp.Status) + " " + resp.Message + "\r\nContent-type: " + resp.Type + "\r\nContent-length: " + strconv.Itoa(resp.Length) + "\r\n\r\n"
+
+	response := append([]byte(headers), resp.Body...)
+
+	connection.Write(response)
+}
+
+func send_text(connection net.Conn, status int, message string, body []byte) {
+	resp := Response{
+		Status:  status,
+		Message: message,
+		Type:    "text/html",
+		Body:    body,
+		Length:  len(body),
+	}
+
+	send_response(connection, resp)
 }
 
 func parseRequest(raw string) (Request, error) {
@@ -62,16 +92,18 @@ func send_file_n_close(connection net.Conn, path string) {
 	data, err := os.ReadFile(path[0:])
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			temp := "<h1>404 - Not Found</h1>"
-			response_line := []byte("HTTP/1.1 404 Not Found\r\nContent-type: text/html\r\nContent-length: " + strconv.Itoa(len(temp)) + "\r\n\r\n")
-			response := append(response_line, temp...)
-			connection.Write(response)
+			send_text(connection, 404, "Not Found", []byte("<h1>404 - Not Found</h1>"))
 		}
 	}
 
-	response_line := []byte("HTTP/1.1 200 OK\r\nContent-type: application/octet-stream\r\nContent-length: " + strconv.Itoa(len(data)) + "\r\n\r\n")
-	response := append(response_line, data...)
-	connection.Write(response)
+	resp := Response{
+		Status:  200,
+		Message: "OK",
+		Type:    "application/octet-stream",
+		Body:    data,
+		Length:  len(data),
+	}
+	send_response(connection, resp)
 	connection.Close()
 }
 

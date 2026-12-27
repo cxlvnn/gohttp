@@ -99,6 +99,10 @@ func send_file_n_close(connection net.Conn, path string) {
 		if errors.Is(err, os.ErrNotExist) {
 			send_text(connection, 404, "Not Found", []byte("<h1>404 - Not Found</h1>"))
 		}
+		if errors.Is(err, os.ErrPermission) {
+			send_text(connection, 403, "Forbidden", []byte("<h1>403 - Forbidden</h1>"))
+		}
+		send_text(connection, 500, "Internal Server Error", []byte("<h1>500 - Internal Server Error</h1>"))
 	}
 
 	resp := Response{

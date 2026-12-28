@@ -18,6 +18,7 @@ type Request struct {
 	Raw     string
 	Method  string
 	URI     string
+	Body    string
 	Headers []string
 }
 
@@ -82,9 +83,12 @@ func parseRequest(raw string) (Request, error) {
 		r.URI = "/"
 	}
 
-	// headers
-	headers := raw[strings.Index(raw, "\n")+1:]
-	r.Headers = strings.Split(headers, "\r\n")
+	lines := strings.Split(raw, "\n")
+	// headers (the second line until before the last 'line')
+	r.Headers = lines[1 : len(lines)-2]
+
+	// body (the last 'line')
+	r.Body = lines[len(lines)-1]
 
 	return r, nil
 }
@@ -143,6 +147,7 @@ func main() {
 		for _, header := range r.Headers {
 			fmt.Printf("%s\n", header)
 		}
+		fmt.Printf("Body: %s\n", r.Body)
 
 		if r.URI != "/" {
 			send_file_n_close(connection, r.URI)

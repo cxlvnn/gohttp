@@ -5,13 +5,11 @@ import (
 )
 
 func main() {
-	server := Server{
-		Address: "localhost:9090",
-	}
-	if err := server.StartServer(); err != nil {
+	var server Server
+	err := server.StartServer("localhost:9090")
+	if err != nil {
 		log.Fatal(err)
 	}
-	defer server.Listener.Close()
 
 	server.ServerListen()
 }

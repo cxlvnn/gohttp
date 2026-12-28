@@ -1,8 +1,11 @@
 package main
 
 import (
+	"errors"
 	"fmt"
+	"log"
 	"net"
+	// "strings"
 )
 
 type Server struct {
@@ -10,8 +13,9 @@ type Server struct {
 	Listener net.Listener
 }
 
-func (s *Server) StartServer() error {
+func (s *Server) StartServer(address string) error {
 	var err error
+	s.Address = address
 	s.Listener, err = net.Listen("tcp", s.Address)
 	if err != nil {
 		return err
@@ -22,17 +26,32 @@ func (s *Server) StartServer() error {
 
 func (s *Server) ServerListen() {
 	for {
+		defer s.Listener.Close()
+
 		connection, err := s.Listener.Accept()
 		if err != nil {
 			panic(err)
 		}
 
+		r := Request{}
 		data := make([]byte, 1048)
 		num, err := connection.Read(data)
-		r, err := ParseRequest(string(data))
+
+		r.Raw = string(data[:num])
+		err = r.ParseRequest()
+		if err != nil {
+			if errors.Is(err, ErrBadRequest) {
+				send_text(connection, 400, "bad request", []byte("<h1>400 - Bad Request</h1>"))
+				connection.Close()
+				continue
+			}
+			log.Fatal(err)
+		}
 
 		fmt.Printf("Read %d bytes\n", num)
+		fmt.Printf("%q\n", r.Raw)
 		fmt.Println("-------")
+		// fmt.Println(strings.TrimSpace(r.Raw))
 		fmt.Println(r.Raw)
 		fmt.Println("-------")
 		fmt.Printf("Method: %s\n", r.Method)

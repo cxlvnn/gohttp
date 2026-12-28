@@ -1,8 +1,11 @@
 package main
 
 import (
+	"errors"
 	"strings"
 )
+
+var ErrBadRequest = errors.New("bad request")
 
 type Request struct {
 	Raw     string
@@ -12,21 +15,18 @@ type Request struct {
 	Headers []string
 }
 
-func ParseRequest(raw string) (Request, error) {
-	var r Request
-	r.Raw = raw
-
+func (r *Request) ParseRequest() error {
 	// method
-	if strings.Contains(raw, "GET") {
+	if strings.Contains(r.Raw, "GET") {
 		r.Method = "GET"
 	}
-	if strings.Contains(raw, "POST") {
+	if strings.Contains(r.Raw, "POST") {
 		r.Method = "POST"
 	}
 
 	// uri
-	if strings.Contains(raw, "/") {
-		slice := raw[strings.Index(raw, "/")+1:]
+	if strings.Contains(r.Raw, "/") {
+		slice := r.Raw[strings.Index(r.Raw, "/")+1:]
 		for _, char := range slice {
 			if char == ' ' {
 				break
@@ -39,12 +39,15 @@ func ParseRequest(raw string) (Request, error) {
 		r.URI = "/"
 	}
 
-	lines := strings.Split(raw, "\n")
+	lines := strings.Split(r.Raw, "\n")
+	if len(lines) <= 2 {
+		return ErrBadRequest
+	}
 	// headers (the second line until before the last 'line')
 	r.Headers = lines[1 : len(lines)-2]
 
 	// body (the last 'line')
 	r.Body = lines[len(lines)-1]
 
-	return r, nil
+	return nil
 }

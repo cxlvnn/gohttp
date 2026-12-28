@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"log"
 	"net"
 	"os"
 	"strings"
@@ -10,9 +11,53 @@ import (
 
 var CRLF = "\r\n"
 
-const (
-	serverAddr string = "localhost:9090"
-)
+type Server struct {
+	Address  string
+	Listener net.Listener
+}
+
+func (s *Server) startServer() error {
+	var err error
+	s.Listener, err = net.Listen("tcp", s.Address)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (s *Server) serverListen() {
+	for {
+		connection, err := s.Listener.Accept()
+		if err != nil {
+			panic(err)
+		}
+
+		data := make([]byte, 1048)
+		num, err := connection.Read(data)
+		r, err := parseRequest(string(data))
+
+		fmt.Printf("Read %d bytes\n", num)
+		fmt.Println("-------")
+		fmt.Println(r.Raw)
+		fmt.Println("-------")
+		fmt.Printf("Method: %s\n", r.Method)
+		fmt.Printf("URI: %s\n", r.URI)
+		fmt.Println("Headers:")
+		for _, header := range r.Headers {
+			fmt.Printf("%s\n", header)
+		}
+		fmt.Printf("Body: %s\n", r.Body)
+
+		if r.URI != "/" {
+			send_file_n_close(connection, r.URI)
+		}
+
+		send_text(connection, 200, "OK", []byte("<h1>Hello world</h1>"))
+
+		connection.Close()
+	}
+}
 
 type Request struct {
 	Raw     string
@@ -121,40 +166,13 @@ func send_file_n_close(connection net.Conn, path string) {
 }
 
 func main() {
-	ln, err := net.Listen("tcp", serverAddr)
-	if err != nil {
-		panic(err)
+	server := Server{
+		Address: "localhost:9090",
 	}
-	defer ln.Close()
-
-	for {
-		connection, err := ln.Accept()
-		if err != nil {
-			panic(err)
-		}
-
-		data := make([]byte, 1048)
-		num, err := connection.Read(data)
-		r, err := parseRequest(string(data))
-
-		fmt.Printf("Read %d bytes\n", num)
-		fmt.Println("-------")
-		fmt.Println(r.Raw)
-		fmt.Println("-------")
-		fmt.Printf("Method: %s\n", r.Method)
-		fmt.Printf("URI: %s\n", r.URI)
-		fmt.Println("Headers:")
-		for _, header := range r.Headers {
-			fmt.Printf("%s\n", header)
-		}
-		fmt.Printf("Body: %s\n", r.Body)
-
-		if r.URI != "/" {
-			send_file_n_close(connection, r.URI)
-		}
-
-		send_text(connection, 200, "OK", []byte("<h1>Hello world</h1>"))
-
-		connection.Close()
+	if err := server.startServer(); err != nil {
+		log.Fatal(err)
 	}
+	defer server.Listener.Close()
+
+	server.serverListen()
 }

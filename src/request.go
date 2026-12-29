@@ -30,7 +30,7 @@ func (r *Request) ParseRequest() error {
 	case strings.Contains(r.Raw, "POST"):
 		r.Method = "POST"
 	default:
-		send_text(r.Connection, 501, "Not Implemented", []byte("<h1>501 - Not Implemented"))
+		send_not_implemented(r.Connection)
 		r.Connection.Close()
 		return ErrNotImplemented
 	}
@@ -54,8 +54,12 @@ func (r *Request) ParseRequest() error {
 	if len(lines) <= 2 {
 		return ErrBadRequest
 	}
+
 	// headers (the second line until before the last 'line')
 	r.Headers = lines[1 : len(lines)-1]
+	if !slice_contains(r.Headers, "Host:") {
+		send_bad_request(r.Connection)
+	}
 
 	// body (the last 'line')
 	r.Body = lines[len(lines)-1]

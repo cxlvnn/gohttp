@@ -50,13 +50,11 @@ func send_file_n_close(connection net.Conn, path string) {
 
 	data, err := os.ReadFile(path[0:])
 	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			send_text(connection, 404, "Not Found", []byte("<h1>404 - Not Found</h1>"))
+		if errors.Is(err, os.ErrNotExist) || errors.Is(err, os.ErrPermission) {
+			send_not_found(connection)
 		}
-		if errors.Is(err, os.ErrPermission) {
-			send_text(connection, 403, "Forbidden", []byte("<h1>403 - Forbidden</h1>"))
-		}
-		send_text(connection, 500, "Internal Server Error", []byte("<h1>500 - Internal Server Error</h1>"))
+
+		send_internal_server_error(connection)
 	}
 
 	resp := Response{
@@ -68,4 +66,20 @@ func send_file_n_close(connection net.Conn, path string) {
 	}
 	send_response(connection, resp)
 	connection.Close()
+}
+
+func send_bad_request(connection net.Conn) {
+	send_text(connection, 400, "Bad Request", []byte("<h1>400 - Bad Request</h1>"))
+}
+
+func send_not_implemented(connection net.Conn) {
+	send_text(connection, 501, "Not Implemented", []byte("<h1>501 - Not Implemented</h1>"))
+}
+
+func send_not_found(connection net.Conn) {
+	send_text(connection, 404, "Not Found", []byte("<h1>404 - Not Found</h1>"))
+}
+
+func send_internal_server_error(connection net.Conn) {
+	send_text(connection, 500, "Internal Server Error", []byte("<h1>500 - Internal Server Error</h1>"))
 }

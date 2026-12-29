@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"log"
 	"net"
-	// "strings"
+	"strings"
 )
 
 type Server struct {
@@ -42,7 +42,7 @@ func (s *Server) ServerListen() {
 		err = r.ParseRequest()
 		if err != nil {
 			if errors.Is(err, ErrBadRequest) {
-				send_text(connection, 400, "bad request", []byte("<h1>400 - Bad Request</h1>"))
+				send_bad_request(connection)
 				connection.Close()
 				continue
 			}
@@ -53,10 +53,8 @@ func (s *Server) ServerListen() {
 		}
 
 		fmt.Printf("Read %d bytes\n", num)
-		fmt.Printf("%q\n", r.Raw)
 		fmt.Println("-------")
-		// fmt.Println(strings.TrimSpace(r.Raw))
-		fmt.Println(r.Raw)
+		fmt.Println(strings.TrimSpace(r.Raw))
 		fmt.Println("-------")
 		fmt.Printf("Method: %s\n", r.Method)
 		fmt.Printf("URI: %s\n", r.URI)

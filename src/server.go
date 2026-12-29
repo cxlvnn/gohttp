@@ -34,6 +34,7 @@ func (s *Server) ServerListen() {
 		}
 
 		r := Request{}
+		r.Connection = connection
 		data := make([]byte, 1048)
 		num, err := connection.Read(data)
 
@@ -43,6 +44,9 @@ func (s *Server) ServerListen() {
 			if errors.Is(err, ErrBadRequest) {
 				send_text(connection, 400, "bad request", []byte("<h1>400 - Bad Request</h1>"))
 				connection.Close()
+				continue
+			}
+			if errors.Is(err, ErrNotImplemented) {
 				continue
 			}
 			log.Fatal(err)

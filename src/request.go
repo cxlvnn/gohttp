@@ -2,26 +2,37 @@ package main
 
 import (
 	"errors"
+	"net"
 	"strings"
 )
 
-var ErrBadRequest = errors.New("bad request")
+var (
+	ErrBadRequest     = errors.New("bad request")
+	ErrNotImplemented = errors.New("not implemented")
+)
 
 type Request struct {
-	Raw     string
-	Method  string
-	URI     string
-	Body    string
-	Headers []string
+	Connection net.Conn
+	Raw        string
+	Method     string
+	URI        string
+	Body       string
+	Headers    []string
 }
 
 func (r *Request) ParseRequest() error {
 	// method
-	if strings.Contains(r.Raw, "GET") {
+	switch {
+	case strings.Contains(r.Raw, "GET"):
 		r.Method = "GET"
-	}
-	if strings.Contains(r.Raw, "POST") {
+	case strings.Contains(r.Raw, "HEAD"):
+		r.Method = "HEAD"
+	case strings.Contains(r.Raw, "POST"):
 		r.Method = "POST"
+	default:
+		send_text(r.Connection, 501, "Not Implemented", []byte("<h1>501 - Not Implemented"))
+		r.Connection.Close()
+		return ErrNotImplemented
 	}
 
 	// uri
@@ -44,7 +55,7 @@ func (r *Request) ParseRequest() error {
 		return ErrBadRequest
 	}
 	// headers (the second line until before the last 'line')
-	r.Headers = lines[1 : len(lines)-2]
+	r.Headers = lines[1 : len(lines)-1]
 
 	// body (the last 'line')
 	r.Body = lines[len(lines)-1]

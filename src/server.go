@@ -5,8 +5,12 @@ import (
 	"fmt"
 	"log"
 	"net"
+	"os"
 	"strings"
+	"time"
 )
+
+const TIMEOUT_DUR = 10
 
 type Server struct {
 	Address  string
@@ -34,9 +38,19 @@ func (s *Server) ServerListen() {
 		}
 
 		r := Request{}
-		r.Connection = connection
+
+		err = connection.SetReadDeadline(time.Now().Add(TIMEOUT_DUR * time.Second))
+
 		data := make([]byte, 1048)
 		num, err := connection.Read(data)
+		if err != nil {
+			if errors.Is(err, os.ErrDeadlineExceeded) {
+				send_request_timeout(connection)
+				connection.Close()
+				continue
+			}
+		}
+		r.Connection = connection
 
 		r.Raw = string(data[:num])
 		err = r.ParseRequest()

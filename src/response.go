@@ -68,16 +68,22 @@ func send_file_n_close(connection net.Conn, path string) {
 	connection.Close()
 }
 
+// 4xx - Client Error
 func send_bad_request(connection net.Conn) {
 	send_text(connection, 400, "Bad Request", []byte("<h1>400 - Bad Request</h1>"))
 }
 
-func send_not_implemented(connection net.Conn) {
-	send_text(connection, 501, "Not Implemented", []byte("<h1>501 - Not Implemented</h1>"))
-}
-
 func send_not_found(connection net.Conn) {
 	send_text(connection, 404, "Not Found", []byte("<h1>404 - Not Found</h1>"))
+}
+
+func send_request_timeout(connection net.Conn) {
+	send_text(connection, 408, "Request Timeout", []byte("<h1>408 - Request Timeout</h1>"))
+}
+
+// 5xx - Server Error
+func send_not_implemented(connection net.Conn) {
+	send_text(connection, 501, "Not Implemented", []byte("<h1>501 - Not Implemented</h1>"))
 }
 
 func send_internal_server_error(connection net.Conn) {

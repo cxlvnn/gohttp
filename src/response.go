@@ -64,10 +64,10 @@ func send_file_n_close(connection net.Conn, path string) {
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) || errors.Is(err, os.ErrPermission) {
 			send_not_found(connection)
-			return
+		} else {
+			send_internal_server_error(connection)
 		}
-
-		send_internal_server_error(connection)
+		connection.Close()
 		return
 	}
 

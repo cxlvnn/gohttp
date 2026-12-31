@@ -22,12 +22,19 @@ type Request struct {
 
 func (r *Request) ParseRequest() error {
 	// method
+	if len(r.Raw) < 24 {
+		return ErrBadRequest
+	}
+	var request_line string
+	if strings.Contains(r.Raw, "\r\n") {
+		request_line = r.Raw[:strings.Index(r.Raw, "\r\n")]
+	}
 	switch {
-	case strings.Contains(r.Raw, "GET"):
+	case strings.Contains(request_line, "GET"):
 		r.Method = "GET"
-	case strings.Contains(r.Raw, "HEAD"):
+	case strings.Contains(request_line, "HEAD"):
 		r.Method = "HEAD"
-	case strings.Contains(r.Raw, "POST"):
+	case strings.Contains(request_line, "POST"):
 		r.Method = "POST"
 	default:
 		send_not_implemented(r.Connection)

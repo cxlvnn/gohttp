@@ -41,7 +41,7 @@ func (s *Server) ServerListen() {
 
 		err = connection.SetReadDeadline(time.Now().Add(TIMEOUT_DUR * time.Second))
 
-		data := make([]byte, 1048)
+		data := make([]byte, 2048)
 		num, err := connection.Read(data)
 		if err != nil {
 			if errors.Is(err, os.ErrDeadlineExceeded) {

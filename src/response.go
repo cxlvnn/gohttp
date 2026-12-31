@@ -44,17 +44,31 @@ func send_text(connection net.Conn, status int, message string, body []byte) {
 }
 
 func send_file_n_close(connection net.Conn, path string) {
-	if len(path) <= 1 {
+	// check if the file is a directory
+	fileInfo, err := os.Stat(path[0:])
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) || errors.Is(err, os.ErrPermission) {
+			send_not_found(connection)
+			return
+		}
+		send_internal_server_error(connection)
 		connection.Close()
+		return
+	}
+	if fileInfo.IsDir() {
+		send_not_found(connection)
+		return
 	}
 
 	data, err := os.ReadFile(path[0:])
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) || errors.Is(err, os.ErrPermission) {
 			send_not_found(connection)
+			return
 		}
 
 		send_internal_server_error(connection)
+		return
 	}
 
 	resp := Response{

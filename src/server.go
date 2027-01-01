@@ -53,7 +53,7 @@ func (s *Server) ServerListen() {
 		r.Connection = connection
 
 		r.Raw = string(data[:num])
-		err = r.ParseRequest()
+		err = r.parseRequest()
 		if err != nil {
 			if errors.Is(err, ErrBadRequest) {
 				send_bad_request(connection)
@@ -61,6 +61,7 @@ func (s *Server) ServerListen() {
 				continue
 			}
 			if errors.Is(err, ErrNotImplemented) {
+				connection.Close()
 				continue
 			}
 			log.Fatal(err)

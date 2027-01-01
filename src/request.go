@@ -11,6 +11,12 @@ var (
 	ErrNotImplemented = errors.New("not implemented")
 )
 
+type RequestLine struct {
+	Method      string
+	RequestURI  string
+	httpVersion string
+}
+
 type Request struct {
 	Connection net.Conn
 	Raw        string
@@ -20,9 +26,37 @@ type Request struct {
 	Headers    []string
 }
 
-func (r *Request) ParseRequest() error {
+func parseRequestLine(raw string) (*RequestLine, string, error) {
+	index := strings.Index(raw, CRLF)
+	if index == -1 {
+		return nil, raw, ErrBadRequest
+	}
+
+	requestLine := raw[:index]
+	restOfMsg := raw[index+len(CRLF)]
+
+	parts := strings.Split(requestLine, " ")
+	if len(parts) != 3 {
+		return nil, raw, ErrBadRequest
+	}
+
+	httpVersion := parts[2]
+	if httpVersion != "HTTP/1.1" {
+		return nil, raw, ErrBadRequest
+	}
+
+	reqLine := RequestLine{
+		Method:      parts[0],
+		RequestURI:  parts[1],
+		httpVersion: httpVersion,
+	}
+
+	return &reqLine, string(restOfMsg), nil
+}
+
+func (r *Request) parseRequest() error {
 	// method
-	if len(r.Raw) < 24 {
+	if len(r.Raw) < 24 || !strings.Contains(r.Raw, "\r\n\r\n") {
 		return ErrBadRequest
 	}
 	var request_line string
@@ -38,7 +72,6 @@ func (r *Request) ParseRequest() error {
 		r.Method = "POST"
 	default:
 		send_not_implemented(r.Connection)
-		r.Connection.Close()
 		return ErrNotImplemented
 	}
 

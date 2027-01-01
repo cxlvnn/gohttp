@@ -7,8 +7,6 @@ import (
 	"os"
 )
 
-var CRLF = "\r\n"
-
 type Response struct {
 	Status  int
 	Message string

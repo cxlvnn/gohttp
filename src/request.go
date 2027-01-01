@@ -1,9 +1,16 @@
 package main
 
 import (
+	"bytes"
 	"errors"
-	"net"
-	"strings"
+	"io"
+)
+
+type parserState string
+
+const (
+	StateInit parserState = "init"
+	StateDone parserState = "done"
 )
 
 var (
@@ -18,91 +25,71 @@ type RequestLine struct {
 }
 
 type Request struct {
-	Connection net.Conn
-	Raw        string
-	Method     string
-	URI        string
-	Body       string
-	Headers    []string
+	Raw     string
+	ReqLine RequestLine
+	State   parserState
+	// Headers map[string]string
+	// Body    []byte
 }
 
-func parseRequestLine(raw string) (*RequestLine, string, error) {
-	index := strings.Index(raw, CRLF)
-	if index == -1 {
-		return nil, raw, ErrBadRequest
+func newRequest() *Request {
+	return &Request{
+		State: StateInit,
+	}
+}
+
+func parseRequestLine(raw []byte) (*RequestLine, int, error) {
+	before, after, ok := bytes.Cut(raw, []byte(CRLF))
+	if !ok {
+		return nil, len(raw), ErrBadRequest
 	}
 
-	requestLine := raw[:index]
-	restOfMsg := raw[index+len(CRLF)]
+	requestLine := before
+	restOfMsg := after
 
-	parts := strings.Split(requestLine, " ")
+	parts := bytes.Split(requestLine, []byte(" "))
 	if len(parts) != 3 {
-		return nil, raw, ErrBadRequest
+		return nil, 0, ErrBadRequest
 	}
 
-	httpVersion := parts[2]
-	if httpVersion != "HTTP/1.1" {
-		return nil, raw, ErrBadRequest
+	httpVersion := bytes.Split(parts[2], []byte("/"))
+	if len(httpVersion) != 2 || string(httpVersion[0]) != "HTTP" || string(httpVersion[1]) != "1.1" {
+		return nil, len(raw), ErrBadRequest
 	}
 
 	reqLine := RequestLine{
-		Method:      parts[0],
-		RequestURI:  parts[1],
-		httpVersion: httpVersion,
+		Method:      string(parts[0]),
+		RequestURI:  string(parts[1]),
+		httpVersion: string(httpVersion[1]),
 	}
 
-	return &reqLine, string(restOfMsg), nil
+	return &reqLine, len(restOfMsg), nil
 }
 
-func (r *Request) parseRequest() error {
-	// method
-	if len(r.Raw) < 24 || !strings.Contains(r.Raw, "\r\n\r\n") {
-		return ErrBadRequest
-	}
-	var request_line string
-	if strings.Contains(r.Raw, "\r\n") {
-		request_line = r.Raw[:strings.Index(r.Raw, "\r\n")]
-	}
-	switch {
-	case strings.Contains(request_line, "GET"):
-		r.Method = "GET"
-	case strings.Contains(request_line, "HEAD"):
-		r.Method = "HEAD"
-	case strings.Contains(request_line, "POST"):
-		r.Method = "POST"
-	default:
-		send_not_implemented(r.Connection)
-		return ErrNotImplemented
-	}
-
-	// uri
-	if strings.Contains(r.Raw, "/") {
-		slice := r.Raw[strings.Index(r.Raw, "/")+1:]
-		for _, char := range slice {
-			if char == ' ' {
-				break
-			}
-			r.URI += string(char)
+func requestFromReader(reader io.Reader) (*Request, error) {
+	request := newRequest()
+	buf := make([]byte, 1024)
+	for {
+		n, err := reader.Read(buf)
+		if bytes.Contains(buf[:n], []byte("\r\n")) {
+			continue
 		}
-	}
-	// if empty then make it '/'
-	if len(r.URI) == 0 {
-		r.URI = "/"
-	}
 
-	lines := strings.Split(r.Raw, "\n")
-	if len(lines) <= 2 {
-		return ErrBadRequest
-	}
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return nil, err
+		}
 
-	// headers (the second line until before the last 'line')
-	r.Headers = lines[1 : len(lines)-1]
-	if !slice_contains(r.Headers, "Host:") {
-		send_bad_request(r.Connection)
 	}
 
-	// body (the last 'line')
-	r.Body = lines[len(lines)-1]
+	requestLine, _, err := parseRequestLine(buf)
+	if err != nil {
+		return nil, err
+	}
 
-	return nil
+	request.ReqLine = *requestLine
+
+	return request, nil
 }
